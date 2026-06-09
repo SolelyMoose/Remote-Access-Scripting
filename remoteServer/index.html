@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Remote</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="top-row">
+            <section class="panel" id="screenshot-panel">
+                <h2>Screenshot</h2>
+                <button id="screenshotBtn">Get Screenshot</button>
+                <div class="screenshot-wrapper">
+                    <img id="screenshotImg" alt="No screenshot yet">
+                </div>
+                <h3>Key Press</h3>
+                <div class="chat-input-row">
+                    <input type="text" id="keyInput" placeholder="e.g. key.jump" list="keyBindings" />
+                    <button id="keyPressBtn">Press</button>
+                </div>
+                <datalist id="keyBindings">
+                    <option value="key.advancements">
+                    <option value="key.attack">
+                    <option value="key.back">
+                    <option value="key.chat">
+                    <option value="key.command">
+                    <option value="key.drop">
+                    <option value="key.forward">
+                    <option value="key.fullscreen">
+                    <option value="key.hotbar.1">
+                    <option value="key.hotbar.2">
+                    <option value="key.hotbar.3">
+                    <option value="key.hotbar.4">
+                    <option value="key.hotbar.5">
+                    <option value="key.hotbar.6">
+                    <option value="key.hotbar.7">
+                    <option value="key.hotbar.8">
+                    <option value="key.hotbar.9">
+                    <option value="key.inventory">
+                    <option value="key.jump">
+                    <option value="key.left">
+                    <option value="key.pickItem">
+                    <option value="key.playerlist">
+                    <option value="key.right">
+                    <option value="key.screenshot">
+                    <option value="key.sneak">
+                    <option value="key.sprint">
+                    <option value="key.swapOffhand">
+                    <option value="key.togglePerspective">
+                    <option value="key.use">
+                </datalist>
+            </section>
+
+            <section class="panel" id="chat-panel">
+                <h2>Chat</h2>
+                <ul id="chatMessages"></ul>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" placeholder="Type a message..." />
+                    <button id="chatSendBtn">Send</button>
+                </div>
+                <div class="chat-input-row">
+                    <input type="text" id="execInput" placeholder="Execute command..." />
+                    <button id="execSendBtn">Run</button>
+                </div>
+            </section>
+        </div>
+
+        <section class="panel" id="job-panel">
+            <h2>Jobs</h2>
+            <div class="job-columns">
+                <div class="sub-panel">
+                    <h3>Running</h3>
+                    <ul id="jobList"></ul>
+                </div>
+                <div class="sub-panel">
+                    <h3>Quick Launch</h3>
+                    <div id="quickLaunch"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>

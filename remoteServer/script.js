@@ -1,0 +1,205 @@
+const BASE = "";
+
+// Minecraft color code -> CSS color
+const MC_COLORS = {
+    "0": "#000000", "1": "#0000AA", "2": "#00AA00", "3": "#00AAAA",
+    "4": "#AA0000", "5": "#AA00AA", "6": "#FFAA00", "7": "#AAAAAA",
+    "8": "#555555", "9": "#5555FF", "a": "#55FF55", "b": "#55FFFF",
+    "c": "#FF5555", "d": "#FF55FF", "e": "#FFFF55", "f": "#FFFFFF",
+};
+
+function escapeHtml(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function parseMcText(raw) {
+    // Handle mis-encoded § (Â§ from Latin-1 bleed-through)
+    raw = raw.replace(/Â§/g, "§");
+
+    const parts = raw.split("§");
+    let html = escapeHtml(parts[0]);
+    let color = null, bold = false, italic = false, under = false, strike = false;
+
+    for (let i = 1; i < parts.length; i++) {
+        const code = (parts[i][0] ?? "").toLowerCase();
+        const text = parts[i].slice(1);
+
+        if      (code === "r") { color = null; bold = false; italic = false; under = false; strike = false; }
+        else if (MC_COLORS[code]) { color = MC_COLORS[code]; }
+        else if (code === "l") { bold = true; }
+        else if (code === "o") { italic = true; }
+        else if (code === "n") { under = true; }
+        else if (code === "m") { strike = true; }
+        // §k (obfuscated) — show text as-is
+
+        if (text) {
+            const style = [];
+            if (color)  style.push(`color:${color}`);
+            if (bold)   style.push("font-weight:bold");
+            if (italic) style.push("font-style:italic");
+            const deco = [under && "underline", strike && "line-through"].filter(Boolean).join(" ");
+            if (deco)   style.push(`text-decoration:${deco}`);
+
+            html += style.length
+                ? `<span style="${style.join(";")}">${escapeHtml(text)}</span>`
+                : escapeHtml(text);
+        }
+    }
+    return html;
+}
+
+// Key press
+const keyInput = document.getElementById("keyInput");
+document.getElementById("keyPressBtn").addEventListener("click", async () => {
+    const key = keyInput.value.trim();
+    if (!key) return;
+    await fetch(`${BASE}/presskey`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+    }).catch(() => {});
+});
+keyInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") document.getElementById("keyPressBtn").click();
+});
+
+// Screenshot
+document.getElementById("screenshotBtn").addEventListener("click", async () => {
+    const img = document.getElementById("screenshotImg");
+    img.alt = "Loading...";
+    const res = await fetch(`${BASE}/screenshot`);
+    const blob = await res.blob();
+    img.src = URL.createObjectURL(blob);
+    img.alt = "";
+});
+
+// Chat
+const chatInput = document.getElementById("chatInput");
+const chatSendBtn = document.getElementById("chatSendBtn");
+const chatMessages = document.getElementById("chatMessages");
+
+function appendMessage(text) {
+    const li = document.createElement("li");
+    li.innerHTML = parseMcText(text);
+    chatMessages.appendChild(li);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+async function sendMessage() {
+    const text = chatInput.value.trim();
+    if (!text) return;
+    chatInput.value = "";
+    await fetch(`${BASE}/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+    }).catch(() => {});
+}
+
+chatSendBtn.addEventListener("click", sendMessage);
+chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") sendMessage(); });
+
+const execInput = document.getElementById("execInput");
+const execSendBtn = document.getElementById("execSendBtn");
+
+async function runCommand() {
+    const cmd = execInput.value.trim();
+    if (!cmd) return;
+    execInput.value = "";
+    await fetch(`${BASE}/execute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command: cmd }),
+    }).catch(() => {});
+}
+
+execSendBtn.addEventListener("click", runCommand);
+execInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runCommand(); });
+
+// Job manager — running jobs
+const jobList = document.getElementById("jobList");
+
+async function refreshJobs() {
+    try {
+        const res = await fetch(`${BASE}/jobs`);
+        const jobs = await res.json();
+        jobList.innerHTML = "";
+        if (jobs.length === 0) {
+            const li = document.createElement("li");
+            li.style.color = "#555";
+            li.style.fontStyle = "italic";
+            li.textContent = "No jobs running";
+            jobList.appendChild(li);
+            return;
+        }
+        jobs.forEach((job) => {
+            const li = document.createElement("li");
+            if (job.self) li.classList.add("self-job");
+
+            const id = document.createElement("span");
+            id.className = "job-id";
+            id.textContent = `#${job.job_id}`;
+
+            const cmd = document.createElement("span");
+            cmd.className = "job-cmd";
+            cmd.textContent = Array.isArray(job.command) ? job.command.join(" ") : job.command;
+            cmd.title = cmd.textContent;
+
+            const status = document.createElement("span");
+            status.className = "job-status";
+            status.textContent = job.status;
+
+            const killBtn = document.createElement("button");
+            killBtn.textContent = "Kill";
+            killBtn.disabled = job.self;
+            killBtn.addEventListener("click", async () => {
+                await fetch(`${BASE}/killjob`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ job_id: job.job_id }),
+                }).catch(() => {});
+            });
+
+            li.append(id, cmd, status, killBtn);
+            jobList.appendChild(li);
+        });
+    } catch (_) {}
+}
+
+setInterval(refreshJobs, 2000);
+refreshJobs();
+
+// Job manager — quick launch
+async function loadPredefinedJobs() {
+    try {
+        const res = await fetch(`${BASE}/predefined-jobs`);
+        const jobs = await res.json();
+        const container = document.getElementById("quickLaunch");
+        container.innerHTML = "";
+        jobs.forEach((job) => {
+            const btn = document.createElement("button");
+            btn.textContent = job.name;
+            btn.title = job.command;
+            btn.addEventListener("click", async () => {
+                await fetch(`${BASE}/runjob`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ command: job.command }),
+                }).catch(() => {});
+                setTimeout(refreshJobs, 500);
+            });
+            container.appendChild(btn);
+        });
+    } catch (_) {}
+}
+
+loadPredefinedJobs();
+
+// Poll for new messages from Minecraft every second
+setInterval(async () => {
+    try {
+        const res = await fetch(`${BASE}/chat/messages`);
+        const msgs = await res.json();
+        msgs.forEach(appendMessage);
+    } catch (_) {}
+}, 1000);

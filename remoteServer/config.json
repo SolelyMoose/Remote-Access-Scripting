@@ -1,0 +1,8 @@
+{
+    "port": 5000,
+    "ntfy_url": "https://ntfy.sh/sb_alerts_macros",
+    "predefined_jobs": [
+        {"name": "Auto Farm",           "command": "\\sdsaf"},
+        {"name": "Unpress all buttons", "command": "\\releaseall"}
+    ]
+}
