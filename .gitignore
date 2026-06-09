@@ -1,6 +1,7 @@
 # Ignore everything
 *
 
-# Except the remoteServer folder
+# Except the remoteServer folder and root README
+!README.md
 !remoteServer/
 !remoteServer/**
