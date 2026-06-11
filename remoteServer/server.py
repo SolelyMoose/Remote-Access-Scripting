@@ -64,8 +64,13 @@ def auth_required():
 
 @app.route("/screenshot")
 def screenshot():
+    live = request.args.get("live") == "1"
     img = ImageGrab.grab()
     buf = io.BytesIO()
+    if live:
+        img.save(buf, format="JPEG", quality=70)
+        buf.seek(0)
+        return send_file(buf, mimetype="image/jpeg")
     img.save(buf, format="PNG")
     buf.seek(0)
     return send_file(buf, mimetype="image/png")

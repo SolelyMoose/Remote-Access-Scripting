@@ -11,7 +11,15 @@
 <div class="top-row">
             <section class="panel" id="screenshot-panel">
                 <h2>Screenshot</h2>
-                <button id="screenshotBtn">Get Screenshot</button>
+                <div class="screenshot-controls">
+                    <button id="screenshotBtn">Get Screenshot</button>
+                    <button id="autoScreenshotBtn">Auto: Off</button>
+                    <select id="autoScreenshotInterval">
+                        <option value="1000">1s</option>
+                        <option value="2000" selected>2s</option>
+                        <option value="5000">5s</option>
+                    </select>
+                </div>
                 <div class="screenshot-wrapper">
                     <img id="screenshotImg" alt="No screenshot yet">
                     <div id="key-keyboard">

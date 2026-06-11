@@ -140,13 +140,35 @@ document.getElementById("key-keyboard").addEventListener("click", async (e) => {
 });
 
 // Screenshot
-document.getElementById("screenshotBtn").addEventListener("click", async () => {
+async function takeScreenshot(live = false) {
     const img = document.getElementById("screenshotImg");
-    img.alt = "Loading...";
-    const res = await apiFetch(`${BASE}/screenshot`);
+    const url = live ? `${BASE}/screenshot?live=1` : `${BASE}/screenshot`;
+    const res = await apiFetch(url);
     const blob = await res.blob();
+    const prev = img.src;
     img.src = URL.createObjectURL(blob);
     img.alt = "";
+    if (prev.startsWith("blob:")) URL.revokeObjectURL(prev);
+}
+
+document.getElementById("screenshotBtn").addEventListener("click", () => takeScreenshot(false));
+
+let _autoScreenshotTimer = null;
+
+document.getElementById("autoScreenshotBtn").addEventListener("click", () => {
+    const btn = document.getElementById("autoScreenshotBtn");
+    if (_autoScreenshotTimer) {
+        clearInterval(_autoScreenshotTimer);
+        _autoScreenshotTimer = null;
+        btn.textContent = "Auto: Off";
+        btn.classList.remove("active");
+    } else {
+        const interval = parseInt(document.getElementById("autoScreenshotInterval").value, 10);
+        takeScreenshot(true);
+        _autoScreenshotTimer = setInterval(() => takeScreenshot(true), interval);
+        btn.textContent = "Auto: On";
+        btn.classList.add("active");
+    }
 });
 
 // Chat
