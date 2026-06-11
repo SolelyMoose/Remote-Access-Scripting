@@ -72,19 +72,71 @@ function parseMcText(raw) {
     return html;
 }
 
-// Key press
-const keyInput = document.getElementById("keyInput");
-document.getElementById("keyPressBtn").addEventListener("click", async () => {
-    const key = keyInput.value.trim();
-    if (!key) return;
-    await apiFetch(`${BASE}/presskey`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ key }),
-    }).catch(() => {});
+// Keyboard toggle
+document.getElementById("toggleKeyboardBtn").addEventListener("click", () => {
+    const keys = document.getElementById("kb-keys");
+    const btn = document.getElementById("toggleKeyboardBtn");
+    const hiding = keys.style.display !== "none";
+    keys.style.display = hiding ? "none" : "flex";
+    btn.textContent = hiding ? "⌨ Show" : "⌨ Hide";
 });
-keyInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") document.getElementById("keyPressBtn").click();
+
+// Hold mode
+let _holdMode = false;
+const _heldKeys = new Set();
+
+document.getElementById("holdModeBtn").addEventListener("click", () => {
+    _holdMode = !_holdMode;
+    const btn = document.getElementById("holdModeBtn");
+    btn.classList.toggle("active", _holdMode);
+    //btn.textContent = _holdMode ? "Hold ON" : "Hold";
+    if (!_holdMode) {
+        _heldKeys.forEach(key => {
+            document.querySelector(`[data-key="${key}"]`)?.classList.remove("held");
+            apiFetch(`${BASE}/presskey`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ key, action: "release" }),
+            }).catch(() => {});
+        });
+        _heldKeys.clear();
+    }
+});
+
+// Key press
+document.getElementById("key-keyboard").addEventListener("click", async (e) => {
+    const keyEl = e.target.closest(".kb-key");
+    if (!keyEl) return;
+    const key = keyEl.dataset.key;
+    if (!key) return;
+
+    if (_holdMode) {
+        if (_heldKeys.has(key)) {
+            _heldKeys.delete(key);
+            keyEl.classList.remove("held");
+            await apiFetch(`${BASE}/presskey`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ key, action: "release" }),
+            }).catch(() => {});
+        } else {
+            _heldKeys.add(key);
+            keyEl.classList.add("held");
+            await apiFetch(`${BASE}/presskey`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ key, action: "hold" }),
+            }).catch(() => {});
+        }
+    } else {
+        keyEl.classList.add("pressed");
+        setTimeout(() => keyEl.classList.remove("pressed"), 150);
+        await apiFetch(`${BASE}/presskey`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ key, action: "press" }),
+        }).catch(() => {});
+    }
 });
 
 // Screenshot

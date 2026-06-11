@@ -14,43 +14,52 @@
                 <button id="screenshotBtn">Get Screenshot</button>
                 <div class="screenshot-wrapper">
                     <img id="screenshotImg" alt="No screenshot yet">
+                    <div id="key-keyboard">
+                        <div id="kb-controls">
+                            <button id="toggleKeyboardBtn">⌨ Hide</button>
+                            <button id="holdModeBtn">Hold Keys</button>
+                        </div>
+                        <div id="kb-keys">
+                        <div class="kb-row">
+                            <div class="kb-key" data-key="key.hotbar.1" title="key.hotbar.1">1</div>
+                            <div class="kb-key" data-key="key.hotbar.2" title="key.hotbar.2">2</div>
+                            <div class="kb-key" data-key="key.hotbar.3" title="key.hotbar.3">3</div>
+                            <div class="kb-key" data-key="key.hotbar.4" title="key.hotbar.4">4</div>
+                            <div class="kb-key" data-key="key.hotbar.5" title="key.hotbar.5">5</div>
+                            <div class="kb-key" data-key="key.hotbar.6" title="key.hotbar.6">6</div>
+                            <div class="kb-key" data-key="key.hotbar.7" title="key.hotbar.7">7</div>
+                            <div class="kb-key" data-key="key.hotbar.8" title="key.hotbar.8">8</div>
+                            <div class="kb-key" data-key="key.hotbar.9" title="key.hotbar.9">9</div>
+                            <div class="kb-key" data-key="key.togglePerspective" title="key.togglePerspective">F5</div>
+                        </div>
+                        <div class="kb-row">
+                            <div class="kb-key" data-key="key.drop" title="key.drop">Q</div>
+                            <div class="kb-key" data-key="key.forward" title="key.forward">W</div>
+                            <div class="kb-key" data-key="key.inventory" title="key.inventory">E</div>
+                        </div>
+                        <div class="kb-row">
+                            <div class="kb-key" data-key="key.left" title="key.left">A</div>
+                            <div class="kb-key" data-key="key.back" title="key.back">S</div>
+                            <div class="kb-key" data-key="key.right" title="key.right">D</div>
+                            <div class="kb-key" data-key="key.swapOffhand" title="key.swapOffhand">F</div>
+                        </div>
+                        <div class="kb-row">
+                            <div class="kb-key kb-wide" data-key="key.jump" title="key.jump">Space</div>
+                            <div class="kb-key" data-key="key.sneak" title="key.sneak">Shift</div>
+                            <div class="kb-key" data-key="key.sprint" title="key.sprint">Ctrl</div>
+                        </div>
+                        <div class="kb-divider"></div>
+                        <div class="kb-row">
+                            <div class="kb-key" data-key="key.attack" title="key.attack">LMB</div>
+                            <div class="kb-key" data-key="key.use" title="key.use">RMB</div>
+                            <div class="kb-key" data-key="key.pickItem" title="key.pickItem">MMB</div>
+                            <div class="kb-key" data-key="key.chat" title="key.chat">T</div>
+                            <div class="kb-key" data-key="key.command" title="key.command">/</div>
+                            <div class="kb-key" data-key="key.playerlist" title="key.playerlist">Tab</div>
+                        </div>
+                        </div>
+                    </div>
                 </div>
-                <h3>Key Press</h3>
-                <div class="chat-input-row">
-                    <input type="text" id="keyInput" placeholder="e.g. key.jump" list="keyBindings" />
-                    <button id="keyPressBtn">Press</button>
-                </div>
-                <datalist id="keyBindings">
-                    <option value="key.advancements">
-                    <option value="key.attack">
-                    <option value="key.back">
-                    <option value="key.chat">
-                    <option value="key.command">
-                    <option value="key.drop">
-                    <option value="key.forward">
-                    <option value="key.fullscreen">
-                    <option value="key.hotbar.1">
-                    <option value="key.hotbar.2">
-                    <option value="key.hotbar.3">
-                    <option value="key.hotbar.4">
-                    <option value="key.hotbar.5">
-                    <option value="key.hotbar.6">
-                    <option value="key.hotbar.7">
-                    <option value="key.hotbar.8">
-                    <option value="key.hotbar.9">
-                    <option value="key.inventory">
-                    <option value="key.jump">
-                    <option value="key.left">
-                    <option value="key.pickItem">
-                    <option value="key.playerlist">
-                    <option value="key.right">
-                    <option value="key.screenshot">
-                    <option value="key.sneak">
-                    <option value="key.sprint">
-                    <option value="key.swapOffhand">
-                    <option value="key.togglePerspective">
-                    <option value="key.use">
-                </datalist>
             </section>
 
             <section class="panel" id="chat-panel">

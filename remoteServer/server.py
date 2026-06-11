@@ -55,6 +55,8 @@ _key_queue = queue.Queue()         # frontend -> press_key_bind
 _kill_queue = queue.Queue()        # frontend -> killjob
 _job_cache = []
 _job_cache_lock = threading.Lock()
+_held_keys = set()
+_pending_release = set()
 
 @app.route("/auth-required")
 def auth_required():
@@ -79,8 +81,9 @@ def chat_messages():
 def press_key():
     data = request.get_json(silent=True) or {}
     key = data.get("key", "").strip()
+    action = data.get("action", "press")
     if key:
-        _key_queue.put(key)
+        _key_queue.put((action, key))
     return jsonify({"ok": True})
 
 @app.route("/execute", methods=["POST"])
@@ -165,13 +168,28 @@ if __name__ == "__main__":
                     except queue.Empty:
                         break
 
+                for key in _pending_release:
+                    if key not in _held_keys:
+                        minescript.press_key_bind(key, False)
+                _pending_release.clear()
+
                 while not _key_queue.empty():
                     try:
-                        key = _key_queue.get_nowait()
-                        minescript.press_key_bind(key, True)
-                        minescript.press_key_bind(key, False)
+                        action, key = _key_queue.get_nowait()
+                        if action == "hold":
+                            _held_keys.add(key)
+                            minescript.press_key_bind(key, True)
+                        elif action == "release":
+                            _held_keys.discard(key)
+                            minescript.press_key_bind(key, False)
+                        else:
+                            _pending_release.add(key)
+                            minescript.press_key_bind(key, True)
                     except queue.Empty:
                         break
+
+                for key in _held_keys:
+                    minescript.press_key_bind(key, True)
 
                 while not _kill_queue.empty():
                     try:
