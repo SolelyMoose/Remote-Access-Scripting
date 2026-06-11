@@ -18,6 +18,7 @@ with open(_CONFIG_PATH) as _f:
 
 NTFY_URL        = _cfg.get("ntfy_url", "")
 PORT            = int(_cfg.get("port", 5000))
+API_KEY         = _cfg.get("api_key", "")
 PREDEFINED_JOBS = _cfg.get("predefined_jobs", [])
 FRONTEND        = os.path.dirname(os.path.abspath(__file__))
 
@@ -32,6 +33,17 @@ def send_alert(msg):
 app = Flask(__name__, static_folder=FRONTEND, static_url_path="")
 CORS(app)
 
+_STATIC_EXTS = (".html", ".css", ".js", ".ico", ".png", ".jpg", ".svg", ".woff", ".woff2")
+
+@app.before_request
+def check_api_key():
+    if request.path == "/" or request.path == "/auth-required" or request.path.endswith(_STATIC_EXTS):
+        return
+    if not API_KEY:
+        return
+    if request.headers.get("X-API-Key") != API_KEY:
+        return jsonify({"error": "unauthorized"}), 401
+
 @app.route("/")
 def index():
     return send_from_directory(FRONTEND, "index.html")
@@ -43,6 +55,10 @@ _key_queue = queue.Queue()         # frontend -> press_key_bind
 _kill_queue = queue.Queue()        # frontend -> killjob
 _job_cache = []
 _job_cache_lock = threading.Lock()
+
+@app.route("/auth-required")
+def auth_required():
+    return jsonify({"required": bool(API_KEY)})
 
 @app.route("/screenshot")
 def screenshot():

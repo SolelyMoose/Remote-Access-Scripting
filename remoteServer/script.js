@@ -1,5 +1,29 @@
 const BASE = "";
 
+let _apiKey = localStorage.getItem("apiKey") || "";
+let _authRequired = false;
+
+function authHeaders(extra = {}) {
+    if (!_authRequired) return extra;
+    return { "X-API-Key": _apiKey, ...extra };
+}
+
+async function apiFetch(url, options = {}) {
+    const keySnapshot = _apiKey;
+    const merged = { ...options, headers: authHeaders(options.headers || {}) };
+    const res = await fetch(url, merged);
+    if (res.status === 401 && _authRequired) {
+        // Only prompt if another concurrent 401 handler hasn't already updated the key
+        if (_apiKey === keySnapshot) {
+            _apiKey = prompt("API key rejected. Enter key:") || "";
+            if (_apiKey) localStorage.setItem("apiKey", _apiKey);
+            else localStorage.removeItem("apiKey");
+        }
+        return fetch(url, { ...options, headers: authHeaders(options.headers || {}) });
+    }
+    return res;
+}
+
 // Minecraft color code -> CSS color
 const MC_COLORS = {
     "0": "#000000", "1": "#0000AA", "2": "#00AA00", "3": "#00AAAA",
@@ -53,7 +77,7 @@ const keyInput = document.getElementById("keyInput");
 document.getElementById("keyPressBtn").addEventListener("click", async () => {
     const key = keyInput.value.trim();
     if (!key) return;
-    await fetch(`${BASE}/presskey`, {
+    await apiFetch(`${BASE}/presskey`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key }),
@@ -67,7 +91,7 @@ keyInput.addEventListener("keydown", (e) => {
 document.getElementById("screenshotBtn").addEventListener("click", async () => {
     const img = document.getElementById("screenshotImg");
     img.alt = "Loading...";
-    const res = await fetch(`${BASE}/screenshot`);
+    const res = await apiFetch(`${BASE}/screenshot`);
     const blob = await res.blob();
     img.src = URL.createObjectURL(blob);
     img.alt = "";
@@ -89,7 +113,7 @@ async function sendMessage() {
     const text = chatInput.value.trim();
     if (!text) return;
     chatInput.value = "";
-    await fetch(`${BASE}/chat`, {
+    await apiFetch(`${BASE}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: text }),
@@ -106,7 +130,7 @@ async function runCommand() {
     const cmd = execInput.value.trim();
     if (!cmd) return;
     execInput.value = "";
-    await fetch(`${BASE}/execute`, {
+    await apiFetch(`${BASE}/execute`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ command: cmd }),
@@ -121,7 +145,7 @@ const jobList = document.getElementById("jobList");
 
 async function refreshJobs() {
     try {
-        const res = await fetch(`${BASE}/jobs`);
+        const res = await apiFetch(`${BASE}/jobs`);
         const jobs = await res.json();
         jobList.innerHTML = "";
         if (jobs.length === 0) {
@@ -153,7 +177,7 @@ async function refreshJobs() {
             killBtn.textContent = "Kill";
             killBtn.disabled = job.self;
             killBtn.addEventListener("click", async () => {
-                await fetch(`${BASE}/killjob`, {
+                await apiFetch(`${BASE}/killjob`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ job_id: job.job_id }),
@@ -166,13 +190,10 @@ async function refreshJobs() {
     } catch (_) {}
 }
 
-setInterval(refreshJobs, 2000);
-refreshJobs();
-
 // Job manager — quick launch
 async function loadPredefinedJobs() {
     try {
-        const res = await fetch(`${BASE}/predefined-jobs`);
+        const res = await apiFetch(`${BASE}/predefined-jobs`);
         const jobs = await res.json();
         const container = document.getElementById("quickLaunch");
         container.innerHTML = "";
@@ -181,7 +202,7 @@ async function loadPredefinedJobs() {
             btn.textContent = job.name;
             btn.title = job.command;
             btn.addEventListener("click", async () => {
-                await fetch(`${BASE}/runjob`, {
+                await apiFetch(`${BASE}/runjob`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ command: job.command }),
@@ -193,13 +214,32 @@ async function loadPredefinedJobs() {
     } catch (_) {}
 }
 
-loadPredefinedJobs();
-
-// Poll for new messages from Minecraft every second
-setInterval(async () => {
+(async () => {
     try {
-        const res = await fetch(`${BASE}/chat/messages`);
-        const msgs = await res.json();
-        msgs.forEach(appendMessage);
+        const res = await fetch(`${BASE}/auth-required`);
+        const { required } = await res.json();
+        _authRequired = required;
     } catch (_) {}
-}, 1000);
+
+    if (_authRequired) {
+        if (!_apiKey) {
+            _apiKey = prompt("Enter API key:") || "";
+            if (_apiKey) localStorage.setItem("apiKey", _apiKey);
+            else localStorage.removeItem("apiKey");
+        }
+    } else {
+        localStorage.removeItem("apiKey");
+        _apiKey = "";
+    }
+
+    loadPredefinedJobs();
+    refreshJobs();
+    setInterval(refreshJobs, 2000);
+    setInterval(async () => {
+        try {
+            const res = await apiFetch(`${BASE}/chat/messages`);
+            const msgs = await res.json();
+            msgs.forEach(appendMessage);
+        } catch (_) {}
+    }, 1000);
+})();

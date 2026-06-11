@@ -1,4 +1,5 @@
 {
+    "api_key": "",
     "port": 5000,
     "ntfy_url": "https://ntfy.sh/sb_alerts_macros",
     "predefined_jobs": [
